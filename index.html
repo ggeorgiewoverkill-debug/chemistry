@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Химия 9. клас — Интерактивен тренажор</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #273549;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --err: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; padding: 24px; }
+    .app { max-width: 920px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+    h1 { font-size: 1.5rem; color: var(--accent); }
+    .stats { display: flex; gap: 12px; font-size: 0.9rem; color: var(--muted); }
+    .badge { background: var(--card); border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px; }
+    .topics { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+    .topic-btn { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; transition: 0.15s; }
+    .topic-btn:hover { border-color: var(--accent); }
+    .topic-btn.active { background: var(--accent); color: #082f49; font-weight: 700; border-color: var(--accent); }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+    .panel h2 { font-size: 1.15rem; margin-bottom: 10px; }
+    .panel p { color: #cbd5e1; margin-bottom: 10px; }
+    .formula-box { background: var(--card-2); border-left: 4px solid var(--accent); padding: 12px 14px; border-radius: 6px; font-size: 0.95rem; margin-top: 10px; }
+    .quiz-q { font-weight: 600; margin-bottom: 12px; font-size: 1.05rem; }
+    .options { display: grid; gap: 10px; margin-bottom: 14px; }
+    .opt-btn { text-align: left; background: var(--card-2); color: var(--text); border: 1px solid var(--border); padding: 12px 14px; border-radius: 8px; cursor: pointer; transition: 0.15s; }
+    .opt-btn:hover:not(:disabled) { border-color: var(--accent); }
+    .opt-btn.correct { background: rgba(34, 197, 94, 0.2); border-color: var(--ok); }
+    .opt-btn.wrong { background: rgba(239, 68, 68, 0.2); border-color: var(--err); }
+    .feedback { padding: 12px; border-radius: 8px; margin-bottom: 14px; display: none; }
+    .feedback.show { display: block; background: var(--card-2); border: 1px solid var(--border); }
+    .controls { display: flex; justify-content: space-between; align-items: center; }
+    .next-btn { background: var(--accent); color: #082f49; border: none; padding: 10px 18px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    .next-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    sub { font-size: 0.75em; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>Химия — 9. клас (Учебен тренажор)</h1>
+        <div style="color: var(--muted); font-size: 0.85rem;">Опорни концепции и тестови задачи по програмата за 9. клас</div>
+      </div>
+      <div class="stats">
+        <span class="badge">Точки: <strong id="score">0</strong></span>
+        <span class="badge">Решени: <strong id="answered">0</strong></span>
+      </div>
+    </header>
+
+    <div class="topics" id="topicBar"></div>
+
+    <section class="panel" id="theoryPanel"></section>
+
+    <section class="panel" id="quizPanel">
+      <div class="quiz-q" id="questionText"></div>
+      <div class="options" id="optionsBox"></div>
+      <div class="feedback" id="feedbackBox"></div>
+      <div class="controls">
+        <span id="qCounter" style="color: var(--muted); font-size: 0.9rem;"></span>
+        <button class="next-btn" id="nextBtn" disabled>Следващ въпрос</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const curriculum = [
+      {
+        id: "atom",
+        title: "1. Строеж на атома и ПС",
+        summary: "Атомното ядро съдържа протони (p⁺, положителен заряд) и неутрони (n⁰, без заряд). Около ядрото се движат електрони (e⁻, отрицателен заряд). Поредният номер Z показва броя протони и електрони в неутрален атом.",
+        rule: "Периодичният закон: свойствата на химичните елементи са в периодична зависимост от нарастването на атомния им номер (Z). Периодът показва броя електронни слоеве, а групата (при А-групи) — валентните електрони.",
+        questions: [
+          {
+            q: "Атом на елемент има атомен номер Z = 16 (сяра, S). Колко валентни електрона има във външния си слой?",
+            options: ["2 електрона", "4 електрона", "6 електрона", "8 електрона"],
+            correct: 2,
+            explain: "Сярата е в VI А група и 3. период — има 3 електронни слоя (2, 8, 6) и 6 електрона във външния слой."
+          },
+          {
+            q: "Какво определя масовото число (A) на един атом?",
+            options: [
+              "Само броя на протоните",
+              "Сумата от броя на протоните и неутроните в ядрото",
+              "Сумата от протоните и електроните",
+              "Броя на електронните слоеве"
+            ],
+            correct: 1,
+            explain: "Масата на атома е съсредоточена в ядрото: A = N(p⁺) + N(n⁰)."
+          }
+        ]
+      },
+      {
+        id: "bond",
+        title: "2. Химична връзка",
+        summary: "Атомите образуват химични връзки, за да достигнат стабилна електронна конфигурация (най-често октет). Основните видове са йонна, ковалентна (неполярна и полярна) и метална връзка.",
+        rule: "Йонната връзка възниква при отдаване и приемане на електрони (типично между метал и неметал). Ковалентната връзка се образува чрез общи електронни двойки.",
+        questions: [
+          {
+            q: "Кой вид химична връзка е водещ в натриевия хлорид (NaCl)?",
+            options: ["Неполярна ковалентна", "Йонна", "Водородна", "Метална"],
+            correct: 1,
+            explain: "Na (метал) отдава електрон на Cl (неметал), получават се йони Na⁺ и Cl⁻, свързани електростатично."
+          },
+          {
+            q: "В молекулата на хлора (Cl₂) връзката е:",
+            options: ["Йонна", "Полярна ковалентна", "Неполярна ковалентна", "Метална"],
+            correct: 2,
+            explain: "Двата атома са еднакви (еднаква електроотрицателност), затова общата електронна двойка е разпределена симетрично."
+          }
+        ]
+      },
+      {
+        id: "oxides",
+        title: "3. Оксиди и хидроксиди",
+        summary: "Оксидите са двуелементни съединения на кислорода с друг химичен елемент (степен на окисление -II). Делят се на основни, киселинни, амфотерни и несолеобразуващи.",
+        rule: "Металните оксиди обикновено са основни (напр. CaO, Na₂O), а неметалните от по-високи валентности — киселинни (напр. SO₃, CO₂).",
+        questions: [
+          {
+            q: "Кое от следните вещества е киселинен оксид?",
+            options: ["CaO", "SO₃", "CO", "Na₂O"],
+            correct: 1,
+            explain: "SO₃ (серен триоксид) е оксид на неметал и при взаимодействие с вода образува сярна киселина (H₂SO₄)."
+          },
+          {
+            q: "Какво се получава при взаимодействие на калциев оксид (CaO) с вода?",
+            options: ["Сол и водород", "Калциев хидроксид Ca(OH)₂", "Въглероден диоксид", "Калциев карбонат без утаяване"],
+            correct: 1,
+            explain: "CaO + H₂O → Ca(OH)₂ (гасена вар — алкален хидроксид)."
+          }
+        ]
+      },
+      {
+        id: "acids_salts",
+        title: "4. Киселини и соли",
+        summary: "Киселините съдържат водородни атоми, които могат да се заместват с метални атоми, и киселинен остатък. Солите се получават при взаимодействие на киселини с основи, оксиди или метали.",
+        rule: "Неутрализация: киселина + основа → сол + вода (напр. HCl + NaOH → NaCl + H₂O).",
+        questions: [
+          {
+            q: "Кой продукт винаги се образува при реакция на неутрализация между киселина и основа?",
+            options: ["Кислород", "Водород", "Вода (заедно със сол)", "Амоняк"],
+            correct: 2,
+            explain: "При неутрализация H⁺ от киселината и OH⁻ от основата образуват H₂O, а останалите йони — сол."
+          }
+        ]
+      }
+    ];
+
+    let activeTopicIdx = 0;
+    let qIdx = 0;
+    let score = 0;
+    let answeredCount = 0;
+    let locked = false;
+
+    const topicBar = document.getElementById("topicBar");
+    const theoryPanel = document.getElementById("theoryPanel");
+    const questionText = document.getElementById("questionText");
+    const optionsBox = document.getElementById("optionsBox");
+    const feedbackBox = document.getElementById("feedbackBox");
+    const qCounter = document.getElementById("qCounter");
+    const nextBtn = document.getElementById("nextBtn");
+    const scoreEl = document.getElementById("score");
+    const answeredEl = document.getElementById("answered");
+
+    function renderTopics() {
+      topicBar.innerHTML = "";
+      curriculum.forEach((t, i) => {
+        const btn = document.createElement("button");
+        btn.className = "topic-btn" + (i === activeTopicIdx ? " active" : "");
+        btn.textContent = t.title;
+        btn.onclick = () => {
+          activeTopicIdx = i;
+          qIdx = 0;
+          renderTopics();
+          renderTheory();
+          renderQuestion();
+        };
+        topicBar.appendChild(btn);
+      });
+    }
+
+    function renderTheory() {
+      const t = curriculum[activeTopicIdx];
+      theoryPanel.innerHTML = `
+        <h2>${t.title}</h2>
+        <p>${t.summary}</p>
+        <div class="formula-box"><strong>Ключово правило:</strong> ${t.rule}</div>
+      `;
+    }
+
+    function renderQuestion() {
+      locked = false;
+      nextBtn.disabled = true;
+      feedbackBox.className = "feedback";
+      feedbackBox.textContent = "";
+
+      const topic = curriculum[activeTopicIdx];
+      const item = topic.questions[qIdx];
+      qCounter.textContent = `Въпрос ${qIdx + 1} от ${topic.questions.length}`;
+      questionText.textContent = item.q;
+      optionsBox.innerHTML = "";
+
+      item.options.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "opt-btn";
+        btn.textContent = opt;
+        btn.onclick = () => handleAnswer(idx, btn);
+        optionsBox.appendChild(btn);
+      });
+    }
+
+    function handleAnswer(selectedIdx, btn) {
+      if (locked) return;
+      locked = true;
+      answeredCount++;
+      answeredEl.textContent = answeredCount;
+
+      const item = curriculum[activeTopicIdx].questions[qIdx];
+      const allBtns = optionsBox.querySelectorAll(".opt-btn");
+      allBtns.forEach(b => (b.disabled = true));
+
+      if (selectedIdx === item.correct) {
+        btn.classList.add("correct");
+        score += 10;
+        scoreEl.textContent = score;
+        feedbackBox.innerHTML = `<strong style="color: var(--ok);">Вярно (+10 т.)!</strong> ${item.explain}`;
+      } else {
+        btn.classList.add("wrong");
+        allBtns[item.correct].classList.add("correct");
+        feedbackBox.innerHTML = `<strong style="color: var(--err);">Неточно.</strong> ${item.explain}`;
+      }
+      feedbackBox.classList.add("show");
+      nextBtn.disabled = false;
+    }
+
+    nextBtn.onclick = () => {
+      const questions = curriculum[activeTopicIdx].questions;
+      if (qIdx + 1 < questions.length) {
+        qIdx++;
+      } else {
+        activeTopicIdx = (activeTopicIdx + 1) % curriculum.length;
+        qIdx = 0;
+        renderTopics();
+        renderTheory();
+      }
+      renderQuestion();
+    };
+
+    renderTopics();
+    renderTheory();
+    renderQuestion();
+  </script>
+</body>
+</html>
